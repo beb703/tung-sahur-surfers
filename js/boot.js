@@ -6,6 +6,8 @@ function loadScript(path, onComplete)
     var script = document.createElement('script');
 
     if (onComplete) script.onload = onComplete;
+    // Download both bundles in parallel, but execute dependencies first.
+    script.async = false;
     script.src = path;
     document.head.appendChild(script);
 }
@@ -15,8 +17,25 @@ function initPokiSDK(onComplete)
 {
     var PokiSDK = window.PokiSDK;
 
-    // No PokiSDK available, move on.
-    if (!PokiSDK) return onComplete();
+    // Standalone hosts have no ad service. The game still calls the SDK
+    // between runs and when a player requests a video reward.
+    if (!PokiSDK)
+    {
+        window.PokiSDK = {
+            adBlockerOn: true,
+            setDebug() {},
+            gameLoadingStart() {},
+            gameLoadingFinished() {},
+            gameplayStart() {},
+            gameplayStop() {},
+            happyTime() {},
+            customEvent() {},
+            togglePlayerAdvertisingConsent() {},
+            commercialBreak() { return Promise.resolve(); },
+            rewardedBreak() { return Promise.resolve(false); },
+        };
+        return onComplete();
+    }
 
     // Promise callback, should be dispatched either way
     function onInitComplete(adBlockerOn)
